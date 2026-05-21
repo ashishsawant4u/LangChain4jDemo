@@ -69,13 +69,21 @@ public class IndexingPlaygrondController {
     @GetMapping("/qdrant/dense")
     public ResponseEntity<String> qdrantDenseIndexing() throws Exception {
 
-        Collections.VectorParams vectorParams = Collections.VectorParams.newBuilder()
-                .setSize(1024)
-                .setDistance(Collections.Distance.Cosine) // Choose Cosine, Dot, or Euclid
-                .setOnDisk(true) // CRITICAL: Tells Qdrant to store vectors on disk to save RAM
-                .build();
+        if(!qdrantClient.collectionExistsAsync(qdrantCollectionForDense).get()) {
 
-        qdrantClient.createCollectionAsync(qdrantCollectionForDense, vectorParams).get();
+            Collections.VectorParams vectorParams = Collections.VectorParams.newBuilder()
+                    .setSize(1024)
+                    .setDistance(Collections.Distance.Cosine) // Choose Cosine, Dot, or Euclid
+                    .setOnDisk(true) // CRITICAL: Tells Qdrant to store vectors on disk to save RAM
+                    .build();
+
+            qdrantClient.createCollectionAsync(qdrantCollectionForDense, vectorParams).get();
+        }
+        else {
+            qdrantClient.deleteAsync(qdrantCollectionForDense, Common.Filter.newBuilder().build()).get();
+        }
+
+
 
         final List<SampleDataRecord> sampleRecords = getSampleDataRecords();
 
@@ -105,17 +113,24 @@ public class IndexingPlaygrondController {
     @GetMapping("/qdrant/sparse")
     public ResponseEntity<String> qdrantIndexingForSparse() throws Exception{
 
-        Collections.SparseVectorParams sparseVectorParams = Collections.SparseVectorParams.newBuilder()
-                .setModifier(Collections.Modifier.Idf)
-                .build();
+        if(!qdrantClient.collectionExistsAsync(qdrantCollectionForSparse).get()) {
+            Collections.SparseVectorParams sparseVectorParams = Collections.SparseVectorParams.newBuilder()
+                    .setModifier(Collections.Modifier.Idf)
+                    .build();
 
-        Map<String, Collections.SparseVectorParams> sparseConfigMap = new HashMap<>();
-        sparseConfigMap.put("text_sparse",sparseVectorParams);
+            Map<String, Collections.SparseVectorParams> sparseConfigMap = new HashMap<>();
+            sparseConfigMap.put("text_sparse",sparseVectorParams);
 
-        qdrantClient.createCollectionAsync(Collections.CreateCollection.newBuilder()
-                .setCollectionName(qdrantCollectionForSparse)
-                .setSparseVectorsConfig(Collections.SparseVectorConfig.newBuilder().putAllMap(sparseConfigMap).build())
-                .build()).get();
+            qdrantClient.createCollectionAsync(Collections.CreateCollection.newBuilder()
+                    .setCollectionName(qdrantCollectionForSparse)
+                    .setSparseVectorsConfig(Collections.SparseVectorConfig.newBuilder().putAllMap(sparseConfigMap).build())
+                    .build()).get();
+        }
+        else {
+            qdrantClient.deleteAsync(qdrantCollectionForSparse, Common.Filter.newBuilder().build()).get();
+        }
+
+
 
         final List<SampleDataRecord> sampleRecords = getSampleDataRecords();
 
@@ -164,16 +179,21 @@ public class IndexingPlaygrondController {
     @GetMapping("/qdrant/splade")
     public ResponseEntity<String> qdrantIndexingForSplade() throws Exception{
 
+        if(!qdrantClient.collectionExistsAsync(qdrantCollectionForSplade).get()) {
+            Map<String, Collections.SparseVectorParams> sparseConfigMap = new HashMap<>();
+            sparseConfigMap.put("text_splade", Collections.SparseVectorParams.newBuilder().build());
+
+            qdrantClient.createCollectionAsync(Collections.CreateCollection.newBuilder()
+                    .setCollectionName(qdrantCollectionForSplade)
+                    .setSparseVectorsConfig(Collections.SparseVectorConfig.newBuilder().putAllMap(sparseConfigMap).build())
+                    .build()).get();
+        }
+        else {
+            qdrantClient.deleteAsync(qdrantCollectionForSplade, Common.Filter.newBuilder().build()).get();
+        }
+
+
         final List<SampleDataRecord> sampleRecords = getSampleDataRecords();
-
-        Map<String, Collections.SparseVectorParams> sparseConfigMap = new HashMap<>();
-        sparseConfigMap.put("text_splade", Collections.SparseVectorParams.newBuilder().build());
-
-        qdrantClient.createCollectionAsync(Collections.CreateCollection.newBuilder()
-                .setCollectionName(qdrantCollectionForSplade)
-                .setSparseVectorsConfig(Collections.SparseVectorConfig.newBuilder().putAllMap(sparseConfigMap).build())
-                .build()).get();
-
 
         sampleRecords.forEach(p -> {
             try {
@@ -233,7 +253,8 @@ public class IndexingPlaygrondController {
                 new SampleDataRecord(Map.of("category","Electronics","tags","audio, mp3"), "Compact audio gear that plays MP3 formats."),
                 new SampleDataRecord(Map.of("category","Technology","tags","cellular, mobile"), "Smartphones and cellular technology developments."),
                 new SampleDataRecord(Map.of("category","Lifestyle","tags","cooking, food"), "Cooking recipes for baking sourdough bread."),
-                new SampleDataRecord(Map.of("category","Finance","tags","investment, stocks"), "Financial investment advice for stock portfolios.")
+                new SampleDataRecord(Map.of("category","Finance","tags","investment, stocks"), "Financial investment advice for stock portfolios."),
+                new SampleDataRecord(Map.of("category","Finance","tags","investment, stocks"), "Large cap companies for stock portfolios.")
         );
         return sampleRecords;
     }
