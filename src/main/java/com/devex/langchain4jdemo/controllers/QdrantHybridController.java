@@ -68,6 +68,7 @@ public class QdrantHybridController {
         //sparse collection
         Collections.SparseVectorParams sparseVectorParams = Collections.SparseVectorParams.newBuilder()
                 .setModifier(Collections.Modifier.Idf)
+                .setIndex(Collections.SparseIndexConfig.newBuilder().setOnDisk(true).build()) // CRITICAL: Tells Qdrant to store vectors on disk to save RAM
                 .build();
 
         Map<String, Collections.SparseVectorParams> sparseConfigMap = new HashMap<>();
@@ -85,13 +86,13 @@ public class QdrantHybridController {
 
         for (SampleDataRecord data : sampleRecords) {
 
+            //dense
             final TextSegment segment = TextSegment.from(data.content());
-
             var embedding = ollamaEmbeddingModel.embed(segment);
-
-            Points.Document doc = Points.Document.newBuilder().setText(data.content()).setModel("Qdrant/bm25").build();
-
             var denseVectorEmbedding = VectorsFactory.vectors(embedding.content().vectorAsList()).getVector();
+
+            //sparse
+            Points.Document doc = Points.Document.newBuilder().setText(data.content()).setModel("Qdrant/bm25").build();
             var sparseVectorEmbedding = Points.Vector.newBuilder().setDocument(doc).build();
 
             Points.NamedVectors namedVectors = Points.NamedVectors.newBuilder()

@@ -63,7 +63,7 @@ public class DataSetupHelper {
         String approvalStatus = lines[4].split(":")[1].trim();
         String categories = lines[5].split(":")[1].trim();
 
-        return new ProductDTO(code,name,catalog,catalogVersion,approvalStatus,categories);
+        return null;
     }
 
 }
